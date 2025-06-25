@@ -1,27 +1,46 @@
 const express = require("express");
 const router = express.Router();
 const Post = require("../models/Post");
+const { body, validationResult } = require('express-validator');
 
 
 let success;
-router.post("/createpost", async(req, res)=>{
-    const {metaTitle, metaDescription, title, coverImage, description, category} = req.body;
-    try{
-        const newPost = new Post({
+router.post(
+  "/createpost",
+  [
+    body('metaTitle').notEmpty().withMessage('Meta title is required'),
+    body('metaDescription').notEmpty().withMessage('Meta description is required'),
+    body('title').notEmpty().withMessage('Title is required'),
+    body('coverImage').notEmpty().withMessage('Cover image is required'),
+    body('description').notEmpty().withMessage('Description is required'),
+    body('category').notEmpty().withMessage('Category is required'),
+  ],
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ success: false, errors: errors.array() });
+    }
+
+    const { metaTitle, metaDescription, title, coverImage, description, category } = req.body;
+
+    try {
+      const newPost = new Post({
         metaTitle,
-         metaDescription, 
-         title, 
-         coverImage,
-         description,
-         category,
-    })
-     await newPost.save()
-       res.status(200).json({ success: true, newPost });
-  } catch (error) {
-    console.error("Error creating Post:", error);
-    res.status(500).json({ success: false, error: "Server error" });
+        metaDescription,
+        title,
+        coverImage,
+        description,
+        category,
+      });
+
+      await newPost.save();
+      res.status(200).json({ success: true, newPost });
+    } catch (error) {
+      console.error("Error creating Post:", error);
+      res.status(500).json({ success: false, error: "Server error" });
+    }
   }
-})
+);
 
 
 
@@ -91,6 +110,28 @@ router.get("/getcategorypost/:id", async (req, res) => {
     res.status(500).json({ success: false, message: "Server Error" });
   }
 });
+
+
+
+
+router.get('/getpostbyid/:id', async (req, res) => {
+  try {
+    const postId = req.params.id;
+
+    const post = await Post.findById(postId);
+    if (!post) {
+      return res.status(404).json({ success: false, message: 'Post not found' });
+    }
+
+    res.json({ success: true, post });
+  } catch (err) {
+    console.error('Error fetching post by ID:', err);
+    res.status(500).json({ success: false, error: 'Internal server error' });
+  }
+});
+
+
+module.exports = router;
 
 
 

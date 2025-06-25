@@ -1,28 +1,45 @@
 const express = require("express");
 const router = express.Router();
 const Category = require("../models/Category");
+const { body, validationResult } = require('express-validator');
 
 
 let success;
-router.post("/createcategory", async (req, res) => {
-  const { metaTitle, metaDescription, title, description, coverImage } = req.body;
+router.post(
+  "/createcategory",
+  [
+    body('metaTitle').notEmpty().withMessage('Meta title is required'),
+    body('metaDescription').notEmpty().withMessage('Meta description is required'),
+    body('title').notEmpty().withMessage('Title is required'),
+    body('description').notEmpty().withMessage('Description is required'),
+    body('coverImage').isURL().withMessage('Cover image must be a valid URL'),
+  ],
+  async (req, res) => {
+    // Check for validation errors
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ success: false, errors: errors.array() });
+    }
 
-  try {
-    const newCategory = new Category({
-      metaTitle,
-      metaDescription,
-      title,
-      description,
-      coverImage,
-    });
+    const { metaTitle, metaDescription, title, description, coverImage } = req.body;
 
-    await newCategory.save();
-    res.status(200).json({ success: true, newCategory });
-  } catch (error) {
-    console.error("Error creating category:", error);
-    res.status(500).json({ success: false, error: "Server error" });
+    try {
+      const newCategory = new Category({
+        metaTitle,
+        metaDescription,
+        title,
+        description,
+        coverImage,
+      });
+
+      await newCategory.save();
+      res.status(200).json({ success: true, newCategory });
+    } catch (error) {
+      console.error("Error creating category:", error);
+      res.status(500).json({ success: false, error: "Server error" });
+    }
   }
-});
+);
 
 
 router.get("/getcategories", async (req, res) => {
