@@ -37,7 +37,7 @@ router.post("/createsettings", async (req, res) => {
 
 router.put("/updatesettings", async (req, res) => {
   try {
-    const id = "6858951147cb59f9beb45f5a"
+    const id = "69009dbb7828a2f66abd0e5b"
     const updateSettings = await Settings.findByIdAndUpdate(id, req.body, { new: true });
     
     if(!updateSettings) {
